@@ -4,17 +4,15 @@ Construcción y Prueba de Software · Sesión 28 · Métricas e indicadores de c
 
 **Integrantes:** Stevan César Gómez Bustinza (trabajo individual: mi pareja se retiró de la carrera)   **Grupo:** ____
 **Proyecto:** Pizzería — Control de ventas (local y delivery)
-**Repositorio:** `https://github.com/<tu-usuario>/pizzeria-ventas`  ← completar
-**Fecha de la ejecución:** ____  ← completar con la fecha de la ejecución en Actions
-
-> ⚠️ Los valores de pruebas y cobertura salen de la ejecución local con los mismos comandos del pipeline (`dotnet test --collect:"XPlat Code Coverage"`). Cuando corra el pipeline en GitHub Actions, verificar que coinciden y completar **Duración** con la que muestra la pestaña Actions.
+**Repositorio:** https://github.com/stevancesar-beep/pizzeria-ventas
+**Fecha de la ejecución:** 11/12/2026, 10:20 a. m. (ejecución #1 del workflow CI, commit c7c0175)
 
 ## 1. Números reales de mi última ejecución
 
 | Indicador | Valor real | Qué significa (una frase) |
 |---|---|---|
-| Resultado de la ejecución (verde o rojo) | Verde ← confirmar en Actions | Todos los pasos del pipeline (compilar, probar, cobertura) terminaron sin error. |
-| Duración de la ejecución | ____ ← copiar de Actions | Cuánto tarda el pipeline completo en darnos respuesta después de un push. |
+| Resultado de la ejecución (verde o rojo) | Verde (Success) | Todos los pasos del pipeline (compilar, probar, cobertura) terminaron sin error. |
+| Duración de la ejecución | 49 s (job build-test: 44 s) | Cuánto tarda el pipeline completo en darnos respuesta después de un push. |
 | Pruebas totales | 57 | La suite tiene 57 casos (contando cada `InlineData` de los `[Theory]`). |
 | Pruebas pasadas | 57 | Ninguna prueba encontró un comportamiento distinto al esperado. |
 | Pruebas fallidas | 0 | No hay reglas de negocio rotas en esta versión. |
@@ -50,7 +48,7 @@ Cobertura mínima que aceptaría para subir un cambio: **85 %** (X) ramas
 |---|---|---|---|
 | Cobertura de líneas | — (primera ejecución) | 97,7 % | — |
 | Cobertura de ramas | — (primera ejecución) | 94,3 % | — |
-| Duración | — | ____ | — |
+| Duración | — | 49 s | — |
 
 (Si hago la práctica de la Sesión 27 de romper una prueba y volver a verde, la ejecución en rojo sirve como "anterior".)
 
