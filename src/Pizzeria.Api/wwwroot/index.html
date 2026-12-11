@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pizzería · Control de ventas</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Pantalla de login -->
+  <main id="vista-login" class="login">
+    <form id="form-login" class="tarjeta login-tarjeta" autocomplete="off">
+      <h1>🍕 Pizzería</h1>
+      <p class="sub">Control de ventas · local y delivery</p>
+      <label>Usuario <input id="login-usuario" name="usuario" required></label>
+      <label>Contraseña <input id="login-clave" name="clave" type="password" required></label>
+      <button type="submit" class="primario">Ingresar</button>
+      <p id="login-error" class="error" role="alert"></p>
+      <p class="ayuda">Demo: cajero1 / Pizza2026 · admin / Admin12345</p>
+    </form>
+  </main>
+
+  <!-- Aplicación -->
+  <div id="vista-app" class="oculto">
+    <header class="barra">
+      <span class="marca">🍕 Pizzería</span>
+      <nav id="pestanas">
+        <button data-vista="pedido" class="activa">Nuevo pedido</button>
+        <button data-vista="cocina">Pedidos</button>
+        <button data-vista="menu">Menú</button>
+        <button data-vista="clientes">Clientes</button>
+        <button data-vista="reportes">Reportes</button>
+      </nav>
+      <span id="usuario-actual" class="usuario"></span>
+      <button id="btn-salir" class="secundario">Salir</button>
+    </header>
+
+    <div id="aviso" class="aviso oculto" role="status"></div>
+
+    <!-- Nuevo pedido -->
+    <section id="vista-pedido" class="vista">
+      <div class="columnas">
+        <form id="form-pedido" class="tarjeta">
+          <h2>Nuevo pedido</h2>
+          <div class="fila">
+            <label>Tipo
+              <select id="p-tipo">
+                <option value="local">Local</option>
+                <option value="delivery">Delivery</option>
+              </select>
+            </label>
+            <label>Pago
+              <select id="p-pago">
+                <option value="efectivo">Efectivo</option>
+                <option value="tarjeta">Tarjeta</option>
+                <option value="yape">Yape</option>
+              </select>
+            </label>
+          </div>
+          <label>Pizza <select id="p-pizza"></select></label>
+          <div class="fila">
+            <label>Tamaño
+              <select id="p-tamano">
+                <option value="personal">Personal (S/ 18)</option>
+                <option value="mediana" selected>Mediana (S/ 32)</option>
+                <option value="familiar">Familiar (S/ 45)</option>
+              </select>
+            </label>
+            <label>Cantidad <input id="p-cantidad" type="number" min="1" max="10" value="1"></label>
+          </div>
+          <label>Cliente <input id="p-cliente" placeholder="Nombre del cliente"></label>
+          <fieldset id="datos-delivery" class="oculto">
+            <legend>Datos de entrega</legend>
+            <div class="fila">
+              <label>Celular <input id="p-telefono" placeholder="9XXXXXXXX" maxlength="9"></label>
+              <label>Distancia (km) <input id="p-distancia" type="number" step="0.1" min="0.1" max="8" value="2"></label>
+            </div>
+            <button type="button" id="btn-buscar-cliente" class="secundario pequeno">Buscar cliente por celular</button>
+            <label>Dirección <input id="p-direccion" placeholder="Calle, número, referencia"></label>
+          </fieldset>
+          <button type="submit" class="primario">Registrar pedido</button>
+          <p id="pedido-error" class="error" role="alert"></p>
+        </form>
+
+        <aside class="tarjeta resumen">
+          <h2>Resumen</h2>
+          <dl>
+            <dt>Subtotal</dt><dd id="r-subtotal">—</dd>
+            <dt>Envío</dt><dd id="r-envio">—</dd>
+            <dt class="total">Total</dt><dd id="r-total" class="total">—</dd>
+          </dl>
+          <p class="ayuda">Desde 5 pizzas: 10 % de descuento. Envío: S/ 5 hasta 3 km, S/ 8 hasta 8 km.</p>
+          <p id="r-mensaje" class="ayuda"></p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Pedidos / cocina -->
+    <section id="vista-cocina" class="vista oculto">
+      <div class="tarjeta">
+        <div class="encabezado">
+          <h2>Pedidos</h2>
+          <label class="check"><input type="checkbox" id="solo-activos" checked> Solo activos</label>
+        </div>
+        <table>
+          <thead><tr><th>#</th><th>Hora</th><th>Cliente</th><th>Detalle</th><th>Tipo</th><th>Total</th><th>Estado</th><th>Acciones</th></tr></thead>
+          <tbody id="tabla-pedidos"></tbody>
+        </table>
+        <p id="pedidos-vacio" class="ayuda oculto">No hay pedidos.</p>
+      </div>
+      <div class="tarjeta">
+        <h2>Repartidores</h2>
+        <ul id="lista-repartidores" class="lista"></ul>
+      </div>
+    </section>
+
+    <!-- Menú -->
+    <section id="vista-menu" class="vista oculto">
+      <div class="columnas">
+        <div class="tarjeta">
+          <h2>Menú</h2>
+          <table>
+            <thead><tr><th>Pizza</th><th>Descripción</th><th>Recargo</th><th>Estado</th><th></th></tr></thead>
+            <tbody id="tabla-menu"></tbody>
+          </table>
+        </div>
+        <form id="form-pizza" class="tarjeta solo-admin">
+          <h2>Agregar pizza</h2>
+          <label>Nombre <input id="m-nombre" maxlength="40"></label>
+          <label>Descripción <input id="m-descripcion"></label>
+          <label>Recargo (S/ 0 a 20) <input id="m-recargo" type="number" min="0" max="20" step="0.5" value="0"></label>
+          <button type="submit" class="primario">Agregar</button>
+          <p id="menu-error" class="error" role="alert"></p>
+        </form>
+      </div>
+      <p class="ayuda solo-cajero">Solo el administrador puede modificar el menú.</p>
+    </section>
+
+    <!-- Clientes -->
+    <section id="vista-clientes" class="vista oculto">
+      <div class="columnas">
+        <div class="tarjeta">
+          <h2>Clientes frecuentes</h2>
+          <table>
+            <thead><tr><th>Nombre</th><th>Celular</th><th>Dirección</th></tr></thead>
+            <tbody id="tabla-clientes"></tbody>
+          </table>
+        </div>
+        <form id="form-cliente" class="tarjeta">
+          <h2>Registrar cliente</h2>
+          <label>Nombre <input id="c-nombre"></label>
+          <label>Celular <input id="c-telefono" placeholder="9XXXXXXXX" maxlength="9"></label>
+          <label>Dirección <input id="c-direccion"></label>
+          <button type="submit" class="primario">Guardar</button>
+          <p id="cliente-error" class="error" role="alert"></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- Reportes -->
+    <section id="vista-reportes" class="vista oculto">
+      <div class="indicadores">
+        <div class="tarjeta indicador"><span>Vendido hoy</span><strong id="k-hoy">—</strong></div>
+        <div class="tarjeta indicador"><span>Ticket promedio</span><strong id="k-ticket">—</strong></div>
+        <div class="tarjeta indicador"><span>Pizzas vendidas</span><strong id="k-pizzas">—</strong></div>
+        <div class="tarjeta indicador"><span>Cancelados</span><strong id="k-cancelados">—</strong></div>
+      </div>
+      <div class="columnas">
+        <div class="tarjeta">
+          <h2>Ventas por tipo</h2>
+          <div id="barras-tipo" class="barras"></div>
+        </div>
+        <div class="tarjeta">
+          <h2>Sabores más vendidos</h2>
+          <ol id="lista-sabores" class="lista"></ol>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

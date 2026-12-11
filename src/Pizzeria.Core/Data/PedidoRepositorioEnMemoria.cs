@@ -3,28 +3,50 @@ using Pizzeria.Core.Models;
 
 namespace Pizzeria.Core.Data
 {
-    // FAKE (Sesión 7): implementación real pero simplificada, guarda los pedidos en una lista.
-    public class PedidoRepositorioEnMemoria : IPedidoRepositorio
+    // FAKE (Sesión 7): implementación real pero simplificada, guarda las entidades en una lista.
+    public class RepositorioEnMemoria<T> : IRepositorio<T> where T : class, IEntidad
     {
-        private readonly List<Pedido> _pedidos = new();
+        private readonly List<T> _items = new();
         private readonly object _lock = new();
         private int _siguienteId = 1;
 
-        public void Guardar(Pedido pedido)
+        public void Agregar(T entidad)
         {
             lock (_lock)
             {
-                pedido.Id = _siguienteId++;
-                _pedidos.Add(pedido);
+                entidad.Id = _siguienteId++;
+                _items.Add(entidad);
             }
         }
 
-        public IReadOnlyList<Pedido> ObtenerTodos()
+        // Los objetos ya están en la lista por referencia: no hay nada que copiar.
+        public void Actualizar(T entidad)
         {
             lock (_lock)
             {
-                return _pedidos.ToList();
+                if (!_items.Any(i => i.Id == entidad.Id))
+                    throw new InvalidOperationException($"No existe la entidad con Id {entidad.Id}");
             }
         }
+
+        public T? ObtenerPorId(int id)
+        {
+            lock (_lock)
+            {
+                return _items.FirstOrDefault(i => i.Id == id);
+            }
+        }
+
+        public IReadOnlyList<T> ObtenerTodos()
+        {
+            lock (_lock)
+            {
+                return _items.ToList();
+            }
+        }
+    }
+
+    public class PedidoRepositorioEnMemoria : RepositorioEnMemoria<Pedido>, IPedidoRepositorio
+    {
     }
 }

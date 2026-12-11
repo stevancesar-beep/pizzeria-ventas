@@ -7,6 +7,7 @@ namespace Pizzeria.Core.Services
     //  2. Desde 5 pizzas en un mismo pedido hay 10 % de descuento sobre el subtotal.
     //  3. Envío: local S/ 0; delivery hasta 3 km S/ 5; de más de 3 hasta 8 km S/ 8.
     //  4. Cantidad cero o negativa, tamaño desconocido o distancia fuera de zona lanzan excepción.
+    //  5. El recargo del sabor se suma a cada pizza antes de aplicar el descuento.
     public class CalculadoraPrecios
     {
         private static readonly Dictionary<string, decimal> Precios = new()
@@ -29,12 +30,18 @@ namespace Pizzeria.Core.Services
             return Precios[tamano];
         }
 
-        public decimal CalcularSubtotal(string tamano, int cantidad)
+        public decimal CalcularSubtotal(string tamano, int cantidad) => CalcularSubtotal(tamano, cantidad, 0m);
+
+        // Regla 5: el recargo del sabor (pizza del menú) se suma al precio de cada pizza, antes del descuento.
+        public decimal CalcularSubtotal(string tamano, int cantidad, decimal recargoSabor)
         {
             if (cantidad <= 0)
                 throw new ArgumentException("La cantidad debe ser mayor a cero");
 
-            var subtotal = PrecioUnitario(tamano) * cantidad;
+            if (recargoSabor < 0)
+                throw new ArgumentException("El recargo no puede ser negativo");
+
+            var subtotal = (PrecioUnitario(tamano) + recargoSabor) * cantidad;
 
             if (cantidad >= PizzasParaDescuento)
                 subtotal -= subtotal * PorcentajeDescuento;

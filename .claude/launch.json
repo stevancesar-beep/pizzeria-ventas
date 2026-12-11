@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "pizzeria",
+      "runtimeExecutable": "C:\\Users\\Usuario\\.dotnet\\dotnet.exe",
+      "runtimeArgs": ["run", "--project", "src/Pizzeria.Api", "--urls", "http://localhost:5080"],
+      "port": 5080
+    }
+  ]
+}

@@ -12,6 +12,8 @@ namespace Pizzeria.Core.Services
     //  - si es delivery, la distancia debe ser mayor a 0 y hasta 8 km (zona de reparto).
     //  - medioDePago debe ser "efectivo", "tarjeta" o "yape".
     //  - si todo es válido: "Pedido registrado".               -> tabla de decisión
+    //  - si es delivery, además se exige dirección y un celular válido (9 dígitos, empieza con 9).
+    //  - con tarjeta o Yape se cobra en la pasarela antes de guardar; si el cobro falla, no se guarda.
     public class PedidoService
     {
         public const int MinPizzas = 1;
@@ -22,13 +24,15 @@ namespace Pizzeria.Core.Services
         private static readonly string[] MediosValidos = { "efectivo", "tarjeta", "yape" };
 
         private readonly IPedidoRepositorio? _repositorio;
+        private readonly IPasarelaPago? _pasarela;
         private readonly CalculadoraPrecios _calculadora = new CalculadoraPrecios();
 
         public PedidoService() { }
 
-        public PedidoService(IPedidoRepositorio repositorio)
+        public PedidoService(IPedidoRepositorio repositorio, IPasarelaPago? pasarela = null)
         {
             _repositorio = repositorio;
+            _pasarela = pasarela;
         }
 
         public string ValidarPedido(int cantidadPizzas, bool usuarioLogueado, string tipoPedido, decimal distanciaKm, string medioDePago)
@@ -49,6 +53,21 @@ namespace Pizzeria.Core.Services
                 return "Error: medio de pago invalido";
 
             return "Pedido registrado";
+        }
+
+        // Datos de contacto obligatorios solo para delivery.
+        public string ValidarDatosDeEntrega(string tipoPedido, string direccion, string telefono)
+        {
+            if (tipoPedido != "delivery")
+                return "OK";
+
+            if (!Validaciones.LongitudEntre(direccion, 5, 120))
+                return "Error: direccion de entrega obligatoria";
+
+            if (!Validaciones.TelefonoValido(telefono))
+                return "Error: telefono invalido";
+
+            return "OK";
         }
 
         // Dependencia externa 1: la pasarela de pago (tarjeta / yape).
@@ -80,36 +99,84 @@ namespace Pizzeria.Core.Services
             return "Repartidor notificado";
         }
 
-        // Flujo completo: valida, calcula el total y guarda el pedido.
-        public (string Mensaje, Pedido? Pedido) RegistrarPedido(string cliente, int cantidadPizzas, string tamano,
-            bool usuarioLogueado, string tipoPedido, decimal distanciaKm, string medioDePago)
+        // Calcula el pedido sin guardarlo (sirve para mostrar el total en pantalla antes de confirmar).
+        public (string Mensaje, Pedido? Pedido) Cotizar(SolicitudPedido s) => Cotizar(s, exigirDatosDeEntrega: true);
+
+        private (string Mensaje, Pedido? Pedido) Cotizar(SolicitudPedido s, bool exigirDatosDeEntrega)
         {
-            var validacion = ValidarPedido(cantidadPizzas, usuarioLogueado, tipoPedido, distanciaKm, medioDePago);
+            var validacion = ValidarPedido(s.CantidadPizzas, s.UsuarioLogueado, s.TipoPedido, s.DistanciaKm, s.MedioDePago);
             if (validacion != "Pedido registrado")
                 return (validacion, null);
 
-            if (!CalculadoraPrecios.TamanoValido(tamano))
+            if (!CalculadoraPrecios.TamanoValido(s.Tamano))
                 return ("Error: tamano de pizza invalido", null);
 
-            var subtotal = _calculadora.CalcularSubtotal(tamano, cantidadPizzas);
-            var envio = _calculadora.CalcularCostoEnvio(tipoPedido, distanciaKm);
+            if (exigirDatosDeEntrega)
+            {
+                var entrega = ValidarDatosDeEntrega(s.TipoPedido, s.Direccion, s.Telefono);
+                if (entrega != "OK")
+                    return (entrega, null);
+            }
+
+            var subtotal = _calculadora.CalcularSubtotal(s.Tamano, s.CantidadPizzas, s.RecargoSabor);
+            var envio = _calculadora.CalcularCostoEnvio(s.TipoPedido, s.DistanciaKm);
 
             var pedido = new Pedido
+            {
+                Cliente = s.Cliente.Trim(),
+                Telefono = s.Telefono,
+                Direccion = s.TipoPedido == "delivery" ? s.Direccion.Trim() : "",
+                Sabor = s.Sabor,
+                CantidadPizzas = s.CantidadPizzas,
+                Tamano = s.Tamano,
+                TipoPedido = s.TipoPedido,
+                DistanciaKm = s.TipoPedido == "delivery" ? s.DistanciaKm : 0,
+                MedioDePago = s.MedioDePago,
+                Subtotal = subtotal,
+                CostoEnvio = envio,
+                Total = subtotal + envio,
+                Fecha = DateTime.Now,
+                Estado = EstadoPedido.Recibido
+            };
+
+            return ("Pedido registrado", pedido);
+        }
+
+        // Flujo completo: valida, calcula, cobra (si corresponde) y guarda.
+        public (string Mensaje, Pedido? Pedido) RegistrarPedido(SolicitudPedido solicitud) =>
+            Registrar(solicitud, exigirDatosDeEntrega: true);
+
+        private (string Mensaje, Pedido? Pedido) Registrar(SolicitudPedido solicitud, bool exigirDatosDeEntrega)
+        {
+            var (mensaje, pedido) = Cotizar(solicitud, exigirDatosDeEntrega);
+            if (pedido is null)
+                return (mensaje, null);
+
+            if (_pasarela != null)
+            {
+                var pago = ConfirmarPedidoConPago(_pasarela, pedido.MedioDePago, pedido.Total);
+                if (pago != "Pedido confirmado")
+                    return (pago, null);
+            }
+
+            _repositorio?.Agregar(pedido);
+            return ("Pedido registrado", pedido);
+        }
+
+        // Versión corta de la Unidad 1 (sin sabor ni datos de entrega): no exige dirección ni teléfono.
+        public (string Mensaje, Pedido? Pedido) RegistrarPedido(string cliente, int cantidadPizzas, string tamano,
+            bool usuarioLogueado, string tipoPedido, decimal distanciaKm, string medioDePago)
+        {
+            return Registrar(new SolicitudPedido
             {
                 Cliente = cliente,
                 CantidadPizzas = cantidadPizzas,
                 Tamano = tamano,
+                UsuarioLogueado = usuarioLogueado,
                 TipoPedido = tipoPedido,
-                DistanciaKm = tipoPedido == "delivery" ? distanciaKm : 0,
-                MedioDePago = medioDePago,
-                Subtotal = subtotal,
-                CostoEnvio = envio,
-                Total = subtotal + envio,
-                Fecha = DateTime.Now
-            };
-
-            _repositorio?.Guardar(pedido);
-            return ("Pedido registrado", pedido);
+                DistanciaKm = distanciaKm,
+                MedioDePago = medioDePago
+            }, exigirDatosDeEntrega: false);
         }
     }
 }

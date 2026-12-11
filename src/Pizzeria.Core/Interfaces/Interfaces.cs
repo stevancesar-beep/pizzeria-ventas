@@ -14,10 +14,17 @@ namespace Pizzeria.Core.Interfaces
         bool NotificarRepartidor(string telefono, int pedidoId);
     }
 
-    // Almacenamiento de pedidos. En las pruebas y en la demo usamos un fake en memoria.
-    public interface IPedidoRepositorio
+    // Almacenamiento genérico. En producción: SQLite con Entity Framework.
+    // En las pruebas: un fake en memoria o un mock de Moq.
+    public interface IRepositorio<T> where T : class, IEntidad
     {
-        void Guardar(Pedido pedido);
-        IReadOnlyList<Pedido> ObtenerTodos();
+        void Agregar(T entidad);
+        void Actualizar(T entidad);
+        T? ObtenerPorId(int id);
+        IReadOnlyList<T> ObtenerTodos();
+    }
+
+    public interface IPedidoRepositorio : IRepositorio<Pedido>
+    {
     }
 }

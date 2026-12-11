@@ -4,3 +4,6 @@ TestResults/
 coveragereport/
 .vs/
 *.user
+*.db
+*.db-shm
+*.db-wal
